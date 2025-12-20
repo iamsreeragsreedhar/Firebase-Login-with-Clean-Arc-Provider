@@ -1,6 +1,6 @@
 import 'dart:developer';
 
-import 'package:bloc_firebase_auth_kit/bloc_firebase_auth_kit.dart';
+
 import 'package:fire_bse/Feature/auth/Domain/Repository/auth_repository.dart';
 import 'package:fire_bse/Feature/auth/Domain/entity/login_entity.dart';
 import 'package:fire_bse/Feature/auth/Domain/entity/signup_entity.dart';
