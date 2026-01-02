@@ -1,11 +1,19 @@
 import 'dart:developer';
 
-import 'package:fire_bse/Feature/Homepage/Presentation/home_page.dart';
+import 'package:fire_bse/Core/Widgets/customTextformField.dart';
+import 'package:fire_bse/Core/utils/validator.dart';
+import 'package:fire_bse/Feature/HomePage/Presentation/homepage.dart';
+import 'package:fire_bse/Feature/auth/Domain/entity/login_entity.dart';
 import 'package:fire_bse/Feature/auth/Presenation/Screens/Signup.dart';
-import 'package:fire_bse/Feature/auth/Presenation/Screens/bloc/bloc/auth/signup_bloc.dart';
+
+import 'package:fire_bse/Feature/auth/Presenation/Screens/provider/Loginprovider.dart';
+import 'package:fire_bse/Feature/auth/Presenation/Screens/provider/SignupProvider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
+import 'package:provider/provider.dart';
+import 'package:custom_quick_alert/custom_quick_alert.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -19,205 +27,176 @@ class _testState extends State<LoginPage> {
     text: "iamsreeragsreedhar@gmail.com",
   );
   TextEditingController password = TextEditingController(text: "sreerag1527");
+  final _loginformkey = GlobalKey<FormState>();
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<SignupBloc, SignupState>(
-      listener: (context, state) {
-        print("////////////////////////////////// ✅");
-        log("Success:${state.Issuccess}");
-        log("Ltype:${state.loadingtype}");
-        log("Meesage:${state.Errormessage}");
-         print("////////////////////////////////// ✅");
-        if (state.Isloading == false ) {
-          // Success
-          if (state.Issuccess == true &&
-              state.loadingtype == AuthLoadingStatus.login) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text("✅ Login Successful")));
-            Navigator.pushReplacement(
-              context,
-              (MaterialPageRoute(builder: (context) => Homepage())),
-            );
-          }
-
-          if (state.Issuccess == true &&
-              state.loadingtype == AuthLoadingStatus.google) {
-            print("inisde this ");
+    return Consumer<Loginprovider>(
+      builder: (context, provider, child) {
+        if (provider.isSuccess) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("Google SignIn Login Successful")),
+              const SnackBar(
+                content: Text("Welcome back! You’ve logged in successfully"),
+              ),
             );
+
+            email.clear();
+            password.clear();
+
+            log("Successfully logined");
             Navigator.pushReplacement(
               context,
-              (MaterialPageRoute(builder: (context) => Homepage())),
+              MaterialPageRoute(builder: (_) => Homepage()),
             );
-          }
-          // Failure
-          // if (state.Isfailure == true) {
-          //   ScaffoldMessenger.of(
-          //     context,
-          //   ).showSnackBar(SnackBar(content: Text("❌ ${state.Errormessage}")));
-          // }
+          });
         }
-      },
-      builder: (context, state) {
+
+        if (provider.error != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            CustomQuickAlert.error(
+              confirmTextColor: Colors.black,
+              titleColor: Colors.black,
+              confirmBtnColor: Colors.white,
+              title: 'Error',
+              message: provider.error,
+              onConfirm: () {
+                print("ok pressed");
+              },
+            );
+          });
+        }
+
         return Scaffold(
           appBar: AppBar(),
           body: Padding(
             padding: const EdgeInsets.all(8.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  "Login",
-                  style: TextStyle(
-                    color: Colors.black87,
-                    fontSize: 40,
-                    fontWeight: FontWeight.bold,
+            child: Form(
+              key: _loginformkey,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    "Login",
+                    style: TextStyle(
+                      color: Colors.black87,
+                      fontSize: 40,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                SizedBox(height: 20),
-                TextField(
-                  decoration: InputDecoration(
-                    label: Text("Email"),
-                    border: OutlineInputBorder(),
+                  SizedBox(height: 20),
+                  CommonTextformfield(
+                    cntrlr: email,
+                    label: "email",
+                    validator: (val) => Textvalidator().checkuser(val),
                   ),
-                  controller: email,
-                ),
-                SizedBox(height: 10),
-                TextField(
-                  decoration: InputDecoration(
-                    label: Text("Password"),
-                    border: OutlineInputBorder(),
+                  SizedBox(height: 10),
+                  CommonTextformfield(
+                    cntrlr: password,
+                    label: "password",
+                    validator: (val) => Textvalidator().checkuser(val),
                   ),
-                  controller: password,
-                ),
-                SizedBox(height: 20),
-                SizedBox(
-                  height: 50,
-                  width: double.infinity,
-                  child: Container(
-                    decoration: BoxDecoration(color: Colors.black),
-                    child: TextButton(
-                      onPressed: () {
-                        print("pressed");
-                        if (email.text.trim().isEmpty ||
-                            password.text.trim().isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Email and password required!'),
-                            ),
-                          );
-                          return;
-                        } else {
-                          context.read<SignupBloc>().add(
-                            SignupEvent.loginPressed(
-                              email.text.trim(),
-                              password.text.trim(),
-                            ),
-                          );
-                        }
-                      },
-                      child:
-                          state.Isloading == true &&
-                              state.loadingtype == AuthLoadingStatus.login
-                          ? Center(
-                              // child: LoadingAnimationWidget.twistingDots(
-                              //   leftDotColor: const Color(0xFF1A1A3F),
-                              //   rightDotColor: const Color(0xFFEA3799),
-                              //   size: 40,
-                              // ),
-                              child: LoadingAnimationWidget.waveDots(
-                                color: const Color(0xFFEA3799),
-                                size: 40,
+                  SizedBox(height: 20),
+                  SizedBox(
+                    height: 50,
+                    width: double.infinity,
+                    child: Container(
+                      decoration: BoxDecoration(color: Colors.black),
+                      child: TextButton(
+                        onPressed: provider.isLoading
+                            ? null
+                            : () {
+                                if (_loginformkey.currentState!.validate()) {
+                                  provider.login(
+                                    LoginEntity(
+                                      email: email.text,
+                                      password: password.text,
+                                    ),
+                                  );
+                                }
+                              },
+                        child: provider.isLoading
+                            ? Center(
+                                child: LoadingAnimationWidget.waveDots(
+                                  color: const Color(0xFFEA3799),
+                                  size: 40,
+                                ),
+                              )
+                            : const Text(
+                                "Log In",
+                                style: TextStyle(color: Colors.white),
                               ),
-                            )
-                          : const Text(
-                              "Log In",
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 20),
+
+                  (provider.isgoogleLoading)
+                      ? Center(
+                          child: LoadingAnimationWidget.waveDots(
+                            color: const Color(0xFFEA3799),
+                            size: 40,
+                          ),
+                        )
+                      : Container(
+                          color: Colors.black,
+                          height: 50,
+                          width: double.infinity,
+                          child: TextButton(
+                            onPressed: () {
+                              provider.SignInWithgoogle();
+                            },
+                            child: Text(
+                              "Sign In with Google",
                               style: TextStyle(color: Colors.white),
                             ),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 20),
-
-                (state.Isloading == true &&
-                        state.loadingtype == AuthLoadingStatus.google)
-                    ? Center(
-                        // child: LoadingAnimationWidget.twistingDots(
-                        //   leftDotColor: const Color(0xFF1A1A3F),
-                        //   rightDotColor: const Color(0xFFEA3799),
-                        //   size: 40,
-                        // ),
-                        child: LoadingAnimationWidget.waveDots(
-                          color: const Color(0xFFEA3799),
-                          size: 40,
-                        ),
-                      )
-                    : Container(
-                        color: Colors.black,
-                        height: 50,
-                        width: double.infinity,
-                        child: TextButton(
-                          onPressed: () {
-                            context.read<SignupBloc>().add(
-                              SignupEvent.googleSignIn(),
-                            );
-                          },
-                          child: Text(
-                            "Sign In with Google",
-                            style: TextStyle(color: Colors.white),
                           ),
                         ),
+
+                  // Container(
+                  //           decoration: BoxDecoration(color: Colors.black),
+                  //           height: 50,
+                  //           width: double.infinity,
+                  //           child: Row(
+                  //             mainAxisAlignment: MainAxisAlignment.center,
+                  //             children: [
+                  //               Image.network(
+                  //                 "https://developers.google.com/identity/images/g-logo.png",
+                  //                 height: 24,
+                  //               ),
+
+                  //               TextButton(
+                  //                 child: const Text(
+                  //                   "Sign in with Google",
+                  //                   style: TextStyle(color: Colors.white),
+                  //                 ),
+                  //                 onPressed: () {
+
+                  //                 },
+                  //               ),
+                  //             ],
+                  //           ),
+                  //         )
+                  SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "Don't have an account?",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-
-                // Container(
-                //           decoration: BoxDecoration(color: Colors.black),
-                //           height: 50,
-                //           width: double.infinity,
-                //           child: Row(
-                //             mainAxisAlignment: MainAxisAlignment.center,
-                //             children: [
-                //               Image.network(
-                //                 "https://developers.google.com/identity/images/g-logo.png",
-                //                 height: 24,
-                //               ),
-
-                //               TextButton(
-                //                 child: const Text(
-                //                   "Sign in with Google",
-                //                   style: TextStyle(color: Colors.white),
-                //                 ),
-                //                 onPressed: () {
-
-                //                 },
-                //               ),
-                //             ],
-                //           ),
-                //         )
-                SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "Don't have an account?",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                      TextButton(
+                        onPressed: () {
+                      context.go('/register');
+                        },
+                        child: Text("Register Account"),
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => Signup()),
-                        );
-                      },
-                      child: Text("Register Account"),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         );
